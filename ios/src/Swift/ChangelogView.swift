@@ -18,7 +18,7 @@ struct ChangelogView: View {
                 }
             }
         }
-        .navigationTitle("What's New")
+        .navigationTitle("更新内容")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

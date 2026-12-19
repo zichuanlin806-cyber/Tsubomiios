@@ -814,8 +814,8 @@ bool firmware_ready_or_alert() {
     if (settings.firmware_ready)
         return true;
     NSString *missing = [NSString stringWithUTF8String:settings.missing_firmware.c_str()]
-        ?: @"required firmware";
-    present_alert(@"Complete firmware setup",
+        ?: @"缺少的固件";
+    present_alert(@"固件未安装完整",
         [NSString stringWithFormat:
             @"Install all three firmware packages before importing or playing games.\n\nMissing: %@\n\nUse + > Import firmware (.PUP).",
             missing]);
@@ -845,12 +845,12 @@ void present_settings_sheet(NSString *title_id, NSString *display_name) {
 }
 
 void show_jit_required_alert() {
-    present_alert(@"JIT required",
-        @"Open StikDebug, enable JIT, and keep it attached until Tsubomi finishes Preparing JIT.");
+    present_alert(@"需要 JIT",
+        @"打开 StikDebug 并启用 JIT，保持连接直到 Tsubomi 完成 JIT 准备。");
 }
 
 void show_graphics_help() {
-    present_alert(@"Graphics help",
+    present_alert(@"图形帮助",
         @"If a game's shaders or textures do not look correct, open that game's settings and try Graphics > High accuracy. "
         @"If lighting appears white or missing, also enable Graphics > Surface sync. "
         @"If character models look shattered or garbled, make sure Graphics > Double buffer is off.");
@@ -1096,8 +1096,8 @@ static UIViewController *library_presented_controller() {
     NSString *filename = url.lastPathComponent.length ? url.lastPathComponent : @"import.bin";
 
     NSString *preparing = kind == Vita3KIOSFrontendActionKind::ImportFirmware
-        ? @"Preparing firmware…"
-        : @"Preparing import…";
+        ? @"正在准备固件…"
+        : @"正在准备导入…";
     [TsubomiLibraryStateBridge setBusyMessage:preparing];
 
     // File-provider reads can download hundreds of megabytes and are much
@@ -1172,15 +1172,15 @@ static UIViewController *library_presented_controller() {
                 return;
             }
 
-            NSString *busy = @"Installing game…";
+            NSString *busy = @"正在安装游戏…";
             if (kind == Vita3KIOSFrontendActionKind::ImportFirmware)
-                busy = @"Installing firmware…";
+                busy = @"正在安装固件…";
             else if (kind == Vita3KIOSFrontendActionKind::ImportLicense)
-                busy = @"Installing license…";
+                busy = @"正在安装授权…";
             else if (kind == Vita3KIOSFrontendActionKind::ImportSave)
-                busy = titleId.length ? @"Importing save…" : @"Importing all game saves...";
+                busy = titleId.length ? @"正在导入存档…" : @"正在导入全部存档…";
             else if (kind == Vita3KIOSFrontendActionKind::ImportLibraryArchive)
-                busy = @"Importing games...";
+                busy = @"正在导入游戏…";
 
             perform_on_main(^{
                 [TsubomiLibraryStateBridge setBusyMessage:busy];
@@ -1572,8 +1572,8 @@ void vita3k_ios_set_log_file_path(const std::string &path) {
 void vita3k_ios_share_log_file() {
     if (g_log_file_path.empty()) {
         perform_on_main(^{
-            present_alert(@"No log yet",
-                @"The log file has not been created for this session yet.");
+            present_alert(@"还没有日志",
+                @"本次会话尚未生成日志文件。");
         });
         return;
     }
@@ -1737,7 +1737,7 @@ void vita3k_ios_hide_perf_overlay() {
 
 void vita3k_ios_report_import_result(const std::string &message, const bool success,
     const bool needs_attention) {
-    NSString *text = [NSString stringWithUTF8String:message.c_str()] ?: @"Import finished";
+    NSString *text = [NSString stringWithUTF8String:message.c_str()] ?: @"导入完成";
     perform_on_main(^{
         [TsubomiLibraryStateBridge setBusyMessage:nil];
         // Onboarding used to render its own inline status for this. The
@@ -1760,23 +1760,23 @@ void vita3k_ios_report_import_result(const std::string &message, const bool succ
             if (gameInstalled || licenseInstalled)
                 [TsubomiSoundEffects playNamed:@"success"];
             if ([text localizedCaseInsensitiveContainsString:@"license"])
-                present_alert(@"License installed", text);
+                present_alert(@"授权已安装", text);
             // A toast times out in a few seconds. An archive that is missing a
             // game update is something the user only finds out about when a
             // restore goes wrong months later, so it gets a dialog they have
             // to dismiss.
             if (needs_attention)
-                present_alert(@"Export incomplete", text);
+                present_alert(@"导出不完整", text);
         } else {
             if ([text localizedCaseInsensitiveContainsString:@"needs a matching license"]
                 || [text localizedCaseInsensitiveContainsString:@"work.bin first"])
                 [TsubomiSoundEffects playNamed:@"error"];
             // Keep the precise installer detail on screen until dismissed.
-            NSString *title = @"Import failed";
+            NSString *title = @"导入失败";
             if ([text localizedCaseInsensitiveContainsString:@"export"])
-                title = @"Export failed";
+                title = @"导出失败";
             else if ([text localizedCaseInsensitiveContainsString:@"save"])
-                title = @"Save transfer failed";
+                title = @"存档迁移失败";
             present_alert(title, text);
         }
     });
@@ -1792,7 +1792,7 @@ void vita3k_ios_show_boot_error(const std::string &message) {
     NSString *text = [NSString stringWithUTF8String:message.c_str()] ?: @"The game could not start.";
     perform_on_main(^{
         [TsubomiLibraryStateBridge setBusyMessage:nil];
-        present_alert(@"Couldn’t start game", text);
+        present_alert(@"无法启动游戏", text);
     });
 }
 
@@ -1810,13 +1810,13 @@ void vita3k_ios_prompt_license_import(const std::string &title_id) {
         if (!root)
             return;
         UIAlertController *prompt = [UIAlertController
-            alertControllerWithTitle:@"License required?"
+            alertControllerWithTitle:@"需要授权文件？"
                              message:[NSString stringWithFormat:@"%@ has no NoNpDrm license installed. If this is a NoNpDrm dump, import its work.bin now.", identifier]
                       preferredStyle:UIAlertControllerStyleAlert];
-        [prompt addAction:[UIAlertAction actionWithTitle:@"Import work.bin"
+        [prompt addAction:[UIAlertAction actionWithTitle:@"导入 work.bin"
                                                    style:UIAlertActionStyleDefault
                                                  handler:^(__unused UIAlertAction *action) { present_license_picker(); }]];
-        [prompt addAction:[UIAlertAction actionWithTitle:@"Not now" style:UIAlertActionStyleCancel handler:nil]];
+        [prompt addAction:[UIAlertAction actionWithTitle:@"暂不" style:UIAlertActionStyleCancel handler:nil]];
         [TsubomiSoundEffects playNamed:@"error"];
         [root presentViewController:prompt animated:YES completion:nil];
     });

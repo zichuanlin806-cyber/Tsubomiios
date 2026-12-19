@@ -49,11 +49,11 @@ struct LibraryView: View {
                     // and offers no way to centre it; a centred principal item
                     // is the standard way to get a centred, still-prominent
                     // wordmark.
-                    .navigationTitle("Tsubomi")
+                    .navigationTitle("伪恋 出嫁！？")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .principal) {
-                            Text("Tsubomi")
+                            Text("伪恋 出嫁！？")
                                 .font(.title2.weight(.bold))
                         }
                     }
@@ -120,9 +120,9 @@ struct LibraryView: View {
         if library.orderedGames.isEmpty {
             ScrollView {
                 ContentUnavailableView {
-                    Label("No Games", systemImage: "gamecontroller")
+                    Label("没有游戏", systemImage: "gamecontroller")
                 } description: {
-                    Text("Tap + to import a game")
+                    Text("点 + 导入游戏")
                 }
                 .frame(maxWidth: .infinity, minHeight: 420)
             }
@@ -286,7 +286,7 @@ struct LibraryView: View {
                 library.isListMode.toggle()
             } label: {
                 Label(
-                    library.isListMode ? "Grid view" : "List view",
+                    library.isListMode ? "网格视图" : "列表视图",
                     systemImage: library.isListMode ? "square.grid.2x2" : "list.bullet"
                 )
             }
@@ -300,20 +300,20 @@ struct LibraryView: View {
                         Bridge.presentGameImportPicker()
                     }
                 } label: {
-                    Label("Import game (.vpk / .zip / .pkg)", systemImage: "arrow.down.doc")
+                    Label("导入游戏 (.vpk / .zip / .pkg)", systemImage: "arrow.down.doc")
                 }
                 Button {
                     Bridge.presentLicenseImportPicker()
                 } label: {
-                    Label("Import license (work.bin)", systemImage: "key.fill")
+                    Label("导入授权文件 (work.bin)", systemImage: "key.fill")
                 }
                 Button {
                     Bridge.presentFirmwareImportPicker()
                 } label: {
-                    Label("Import firmware (.PUP)", systemImage: "cpu")
+                    Label("导入固件 (.PUP)", systemImage: "cpu")
                 }
             } label: {
-                Label("Add", systemImage: "plus")
+                Label("添加", systemImage: "plus")
             }
             .simultaneousGesture(
                 TapGesture().onEnded {
@@ -324,7 +324,7 @@ struct LibraryView: View {
             Button {
                 Bridge.presentGlobalSettings()
             } label: {
-                Label("Settings", systemImage: "gearshape.fill")
+                Label("设置", systemImage: "gearshape.fill")
             }
         }
     }
@@ -332,21 +332,10 @@ struct LibraryView: View {
     @ViewBuilder
     private var busyOverlay: some View {
         if let message = library.busyMessage {
-            ZStack {
-                // Blocks interaction with the list underneath while a boot,
-                // import or delete is in flight.
-                Color.black.opacity(0.35).ignoresSafeArea()
-                VStack(spacing: 14) {
-                    ProgressView()
-                    Text(message)
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                }
-                .padding(24)
-                .background(.regularMaterial, in: .rect(cornerRadius: 20, style: .continuous))
-                .padding(40)
-            }
-            .transition(.opacity)
+            // Blocks interaction with the list underneath while a boot,
+            // import, delete or bundled-seed unpack is in flight.
+            LoadingOverlay(message: message)
+                .transition(.opacity)
         }
     }
 
@@ -357,57 +346,57 @@ struct LibraryView: View {
         Button {
             Bridge.presentSaveImportPicker(titleID: game.titleID)
         } label: {
-            Label("Import save", systemImage: "square.and.arrow.down")
+            Label("导入存档", systemImage: "square.and.arrow.down")
         }
         Button {
             // No sheet to close here, but the archive still takes long enough
             // that a silent menu dismissal reads as nothing having happened.
-            LibraryStateBridge.setBusy("Exporting save…")
+            LibraryStateBridge.setBusy("正在导出存档…")
             Bridge.exportSave(titleID: game.titleID)
         } label: {
-            Label("Export save", systemImage: "square.and.arrow.up")
+            Label("导出存档", systemImage: "square.and.arrow.up")
         }
         if runtimeLatch.revealed {
             Button {
                 LibraryStateBridge.setBusy("Exporting \(game.displayTitle)…")
                 Bridge.exportGameArchive(titleID: game.titleID)
             } label: {
-                Label("Export game", systemImage: "shippingbox.and.arrow.backward")
+                Label("导出游戏", systemImage: "shippingbox.and.arrow.backward")
             }
         }
         Button {
             renameTarget = game
         } label: {
-            Label("Rename title", systemImage: "pencil")
+            Label("重命名标题", systemImage: "pencil")
         }
         Button {
             Bridge.requestTrophies(titleID: game.titleID)
         } label: {
-            Label("View trophies", systemImage: "trophy.fill")
+            Label("查看奖杯", systemImage: "trophy.fill")
         }
         Button {
             liveAreaTarget = game
         } label: {
-            Label("View Live Area", systemImage: "rectangle.inset.filled")
+            Label("查看 Live Area", systemImage: "rectangle.inset.filled")
         }
         Button {
             UIPasteboard.general.string =
                 "\(game.displayTitle) [\(game.titleID)]"
             library.showCopiedGameInfoToast()
         } label: {
-            Label("Copy game info", systemImage: "doc.on.doc")
+            Label("复制游戏信息", systemImage: "doc.on.doc")
         }
         Button {
             Bridge.presentSettings(forTitle: game.titleID, displayName: game.displayTitle)
         } label: {
-            Label("Game settings", systemImage: "slider.horizontal.3")
+            Label("游戏设置", systemImage: "slider.horizontal.3")
         }
         if game.hasSettingsOverrides {
             Button {
                 Bridge.resetSettings(forTitle: game.titleID)
                 Bridge.refreshLibrary()
             } label: {
-                Label("Use global settings", systemImage: "arrow.uturn.backward.circle")
+                Label("使用全局设置", systemImage: "arrow.uturn.backward.circle")
             }
         }
         // Spelled out rather than Button(_:systemImage:role:action:) so the
@@ -416,7 +405,7 @@ struct LibraryView: View {
         Button(role: .destructive) {
             deleteTarget = game
         } label: {
-            Label("Delete game", systemImage: "trash")
+            Label("删除游戏", systemImage: "trash")
         }
     }
 
@@ -512,14 +501,14 @@ private struct DeleteConfirmationDialog: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(title, isPresented: isPresented, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
+            Button("删除", role: .destructive) {
                 if let target {
                     Bridge.delete(titleID: target.titleID)
                 }
                 target = nil
             }
         } message: {
-            Text("The installed game, its update, and DLC are removed from this device. Saves and trophies are kept.")
+            Text("将从此设备删除已安装的游戏、更新与 DLC，存档和奖杯会保留。")
         }
     }
 }
@@ -534,7 +523,7 @@ private struct LibraryJITBanner: View {
         Group {
             if !library.jitAvailable {
                 Label(
-                    "JIT not active",
+                    "JIT 未启用",
                     systemImage: "exclamationmark.triangle.fill"
                 )
                 .font(.footnote.weight(.semibold))

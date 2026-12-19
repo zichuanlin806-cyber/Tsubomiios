@@ -86,7 +86,7 @@ final class SettingsModel {
 
     var navigationTitle: String {
         switch scope {
-        case .global: return "Settings"
+        case .global: return "设置"
         case .perGame(_, let displayName): return displayName
         }
     }

@@ -50,7 +50,7 @@ struct ControlsOverlayView: View {
                 // Always draggable, and it survives the physical-controller
                 // hide - the way back to the menu must not disappear with the
                 // touch controls. It does honour its own visibility flag,
-                // which is what "Hide Menu Button" sets; the three-finger tap
+                // which is what "隐藏菜单按钮" sets; the three-finger tap
                 // brings it back. It stays on screen in the editor regardless,
                 // or a hidden button could never be repositioned or restored.
                 if model.isEditing || model.isVisible("menu", in: size) {
@@ -163,7 +163,7 @@ struct ControlsOverlayView: View {
             }
             .position(x: frame.midX, y: frame.midY)
             .gesture(menuGesture(in: size))
-            .accessibilityLabel("In-game menu")
+            .accessibilityLabel("游戏内菜单")
             .accessibilityAddTraits(.isButton)
     }
 
@@ -219,11 +219,11 @@ struct ControlsOverlayView: View {
     @ViewBuilder
     private var editorDoneButton: some View {
         if liquidGlass {
-            Button("Done", action: finishEditing)
+            Button("完成", action: finishEditing)
                 .buttonStyle(.glassProminent)
                 .controlSize(.large)
         } else {
-            Button("Done", action: finishEditing)
+            Button("完成", action: finishEditing)
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
@@ -255,7 +255,7 @@ struct ControlsOverlayView: View {
 
         VStack {
             editorDoneButton
-            Text("Drag the controls and the overlay to reposition them")
+            Text("拖动控制与浮层以调整位置")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

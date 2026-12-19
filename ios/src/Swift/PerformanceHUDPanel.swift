@@ -13,28 +13,28 @@ struct PerformanceHUDPanel: View {
         NavigationStack {
             Form {
                 Section {
-                    DefaultsToggle("Frame rate", key: .perfFPS, onEnable: unhide)
-                    DefaultsToggle("Frametime", key: .perfFrametime, onEnable: unhide)
-                    DefaultsToggle("Frametime graph", key: .perfFrametimeGraph, onEnable: unhide)
-                    DefaultsToggle("Memory", key: .perfRAM, onEnable: unhide)
-                    DefaultsToggle("Battery", key: .perfBattery, onEnable: unhide)
+                    DefaultsToggle("帧率", key: .perfFPS, onEnable: unhide)
+                    DefaultsToggle("帧时间", key: .perfFrametime, onEnable: unhide)
+                    DefaultsToggle("帧时间曲线", key: .perfFrametimeGraph, onEnable: unhide)
+                    DefaultsToggle("内存", key: .perfRAM, onEnable: unhide)
+                    DefaultsToggle("电量", key: .perfBattery, onEnable: unhide)
                 } header: {
-                    Text("Show")
+                    Text("显示")
                 } footer: {
-                    Text("The overlay appears as soon as any metric is on. Battery is reported by iOS in steps of a few percent.")
+                    Text("启用任意指标后浮层即会显示。电量由 iOS 以几个百分点为步长上报。")
                 }
 
                 Section {
-                    DefaultsToggle("Live log", key: .perfLog, onEnable: unhide)
+                    DefaultsToggle("实时日志", key: .perfLog, onEnable: unhide)
                 } footer: {
-                    Text("Keeps the last few hundred log lines on screen. Useful when capturing a bug report.")
+                    Text("在屏幕上保留最近数百行日志，方便抓取问题报告。")
                 }
             }
-            .navigationTitle("Performance Overlay")
+            .navigationTitle("性能浮层")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onFinish)
+                    Button("完成", action: onFinish)
                 }
             }
         }

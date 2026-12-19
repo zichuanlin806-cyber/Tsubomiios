@@ -798,11 +798,11 @@ void start_bundled_seed(EmuEnvState &emuenv) {
     job->rescan_apps = true;
     g_import_job = job;
     g_seed_active.store(true, std::memory_order_relaxed);
-    vita3k_ios_set_busy_message("Preparing game data…");
+    vita3k_ios_set_busy_message("正在准备游戏数据…");
 
     std::thread([job, &emuenv, seed_dir, storage, version, marker] {
         bool ok = true;
-        std::string message = "Game data ready";
+        std::string message = "游戏数据已就绪";
         try {
             // 1. Firmware: launch and archive import are both gated on vs0,
             //    sa0 and pd0 being populated, so complete it first.
@@ -816,12 +816,12 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                     LOG_INFO("Bundled seed: installing firmware from {}", pup_names[index]);
                     const std::string fw = install_pup(emuenv.vita_fs_path, pup,
                         [index](uint32_t percent) {
-                            vita3k_ios_set_busy_message("Installing firmware " + std::to_string(index + 1)
+                            vita3k_ios_set_busy_message("正在安装固件 " + std::to_string(index + 1)
                                 + "/3… " + std::to_string(percent) + "%");
                         });
                     if (fw.empty()) {
                         ok = false;
-                        message = std::string("Firmware install failed: ") + pup_names[index];
+                        message = std::string("固件安装失败：") + pup_names[index];
                         break;
                     }
                     fs::ofstream out(emuenv.log_path / "fw_version.txt");
@@ -863,13 +863,13 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                 }
                 if (scan_error) {
                     ok = false;
-                    message = "Bundled seed scan failed: " + scan_error.message();
+                    message = "扫描内置数据失败：" + scan_error.message();
                 } else {
                     boost::system::error_code space_error;
                     const auto space = fs::space(storage, space_error);
                     if (!space_error && total > space.available) {
                         ok = false;
-                        message = "Not enough free space to prepare the game data";
+                        message = "剩余存储空间不足，无法准备游戏数据";
                     }
                 }
             }
@@ -894,7 +894,7 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                 }
                 if (copy_error) {
                     ok = false;
-                    message = "Game data copy failed: " + copy_error.message();
+                    message = "复制游戏数据失败：" + copy_error.message();
                     break;
                 }
                 boost::system::error_code size_error;
@@ -903,7 +903,7 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                     last_report = copied;
                     const int percent = total ? static_cast<int>(copied * 100 / total) : 100;
                     vita3k_ios_set_busy_message(
-                        "Preparing game data… " + std::to_string(percent) + "%");
+                        "正在准备游戏数据… " + std::to_string(percent) + "%");
                 }
             }
 
@@ -913,10 +913,10 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                     out << version;
             }
             if (ok)
-                message = "Game data ready";
+                message = "游戏数据已就绪";
         } catch (const std::exception &error) {
             ok = false;
-            message = std::string("Bundled seed failed: ") + error.what();
+            message = std::string("内置数据准备失败：") + error.what();
         }
         LOG_INFO("Bundled seed finished (success={}): {}", ok, message);
         g_seed_active.store(false, std::memory_order_relaxed);
@@ -2483,6 +2483,39 @@ void apply_game_session_settings(EmuEnvState &emuenv, const Vita3KIOSSettings &s
         settings.high_accuracy, settings.surface_sync, settings.double_buffer);
 }
 
+// 直装包：启动后（或种子解压完成后）直接进入内置游戏，不用手动点。
+std::atomic_bool g_autoboot_pending{ true };
+constexpr const char *kAutobootTitleId = "PCSG00397";
+
+std::optional<AppLaunchRequest> autoboot_request(EmuEnvState &emuenv,
+    const std::vector<Vita3KIOSGameEntry> &games) {
+    if (!g_autoboot_pending.load(std::memory_order_relaxed))
+        return std::nullopt;
+    if (games.empty() || !firmware_setup_complete(emuenv))
+        return std::nullopt;
+    if (!ios_jit_available()) {
+        vita3k_ios_set_jit_available(false);
+        return std::nullopt;
+    }
+    const Vita3KIOSGameEntry *pick = nullptr;
+    for (const auto &game : games) {
+        if (game.title_id == kAutobootTitleId) {
+            pick = &game;
+            break;
+        }
+    }
+    if (!pick)
+        pick = &games.front();
+    g_autoboot_pending.store(false, std::memory_order_relaxed);
+    vita3k_ios_set_jit_available(true);
+    g_current_trophy_id = pick->trophy_id;
+    g_current_title = pick->title;
+    g_current_title_id = pick->title_id;
+    g_pending_game_settings = std::nullopt;
+    LOG_INFO("Auto-booting bundled title: {}", pick->app_path);
+    return AppLaunchRequest{.app_path = pick->app_path};
+}
+
 std::optional<AppLaunchRequest> choose_boot_title(EmuEnvState &emuenv) {
     auto games = native_games(emuenv);
     if (games.empty()) {
@@ -2492,6 +2525,14 @@ std::optional<AppLaunchRequest> choose_boot_title(EmuEnvState &emuenv) {
     vita3k_ios_show_library(games, native_settings(emuenv));
 
     for (;;) {
+        // Also re-check every pass: after the bundle was seeded the title list
+        // only exists once the seed job completes, so the job-done branch is
+        // the other place this fires.
+        if (auto boot = autoboot_request(emuenv, games)) {
+            vita3k_ios_hide_library();
+            return boot;
+        }
+
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             // Only a real OS termination leaves the library. SDL_EVENT_QUIT is
@@ -2529,6 +2570,11 @@ std::optional<AppLaunchRequest> choose_boot_title(EmuEnvState &emuenv) {
                 vita3k_ios_share_file(share_path);
             if (success && rescan_apps && !was_firmware)
                 maybe_prompt_license_import(emuenv, installed_applications);
+        }
+
+        if (auto boot = autoboot_request(emuenv, games)) {
+            vita3k_ios_hide_library();
+            return boot;
         }
 
         if (auto action = vita3k_ios_take_frontend_action()) {

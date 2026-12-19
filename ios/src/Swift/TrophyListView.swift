@@ -61,7 +61,7 @@ struct TrophyListView: View {
                                         )
                                     } label: {
                                         Label(
-                                            trophy.earned ? "Lock trophy" : "Unlock trophy",
+                                            trophy.earned ? "锁定奖杯" : "解锁奖杯",
                                             systemImage: trophy.earned ? "lock.fill" : "lock.open.fill"
                                         )
                                     }
@@ -81,12 +81,12 @@ struct TrophyListView: View {
                     }
                 } else {
                     ProgressView()
-                        .navigationTitle("Trophies")
+                        .navigationTitle("奖杯")
                 }
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onFinish)
+                    Button("完成", action: onFinish)
                 }
             }
         }

@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 /// Mandatory first-run flow: six forward-only pages, three of which gate on an
 /// official firmware package actually being installed.
@@ -40,16 +40,16 @@ struct OnboardingView: View {
     private static let pages: [Page] = [
         Page(
             symbol: "sparkles",
-            title: "Welcome to Tsubomi",
+            title: "欢迎使用 Tsubomi",
             body: "",
             requirement: nil
         ),
         Page(
             symbol: "checkmark.shield",
-            title: "Bring Your Own Games",
+            title: "自备游戏",
             body: """
-                Piracy is not supported. You must supply your own legally obtained game dumps \
-                and license files; Tsubomi does not include games, firmware, keys, or licenses.
+                不支持盗版。你需要自行提供合法获得的游戏转储 \
+                和授权文件；Tsubomi 不包含任何游戏、固件、密钥或授权。
                 """,
             requirement: nil
         ),
@@ -57,28 +57,28 @@ struct OnboardingView: View {
         // the hint still says which file to pick.
         Page(
             symbol: "shippingbox",
-            title: "Install Pre-Install Firmware",
-            body: "Choose the official pre-install firmware PUP.",
+            title: "安装预装固件",
+            body: "请选择官方的预装固件 PUP。",
             requirement: .preinstalled
         ),
         Page(
             symbol: "textformat",
-            title: "Install Font Firmware",
-            body: "Choose the official font package PUP.",
+            title: "安装字体固件",
+            body: "请选择官方的字库固件 PUP。",
             requirement: .fontPackage
         ),
         Page(
             symbol: "gearshape.2",
-            title: "Install Firmware",
-            body: "Choose the official PSVUPDAT.PUP. This installs the main Vita system firmware.",
+            title: "安装固件",
+            body: "请选择官方的 PSVUPDAT.PUP，它安装 Vita 主系统固件。",
             requirement: .mainFirmware
         ),
         Page(
             symbol: "flask",
-            title: "Experimental Software",
+            title: "实验性软件",
             body: """
-                Not every game works yet. Expect graphics glitches, crashes, missing features, \
-                and performance issues. Please keep useful logs when something breaks.
+                并非所有游戏都能运行。可能出现画面异常、崩溃、功能缺失 \
+                和性能问题。遇到问题时请保留有效日志。
                 """,
             requirement: nil
         ),
@@ -141,7 +141,7 @@ struct OnboardingView: View {
             }
 
             if page.requirement != nil && requirementSatisfied {
-                Label("Installed", systemImage: "checkmark.circle.fill")
+                Label("已安装", systemImage: "checkmark.circle.fill")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.green)
                     .symbolEffect(.bounce, value: requirementSatisfied)
@@ -160,8 +160,8 @@ struct OnboardingView: View {
 
     @ViewBuilder
     private var actions: some View {
-        // One prominent action per page. Where a page has both, "Choose" is
-        // the primary and "Next" steps back to plain glass, so exactly one
+        // One prominent action per page. Where a page has both, "选择" is
+        // the primary and "下一步" steps back to plain glass, so exactly one
         // element on screen carries the tint.
         VStack(spacing: 12) {
             if let installProgress {
@@ -183,12 +183,12 @@ struct OnboardingView: View {
                 // the finished page still points at the button the user has
                 // already used, and Next reads as unavailable.
                 if requirementSatisfied {
-                    Button("Choose Firmware File") {
+                    Button("选择固件文件") {
                         Bridge.presentFirmwareImportPicker()
                     }
                     .buttonStyle(.glass)
                 } else {
-                    Button("Choose Firmware File") {
+                    Button("选择固件文件") {
                         Bridge.presentFirmwareImportPicker()
                     }
                     .buttonStyle(.glassProminent)
@@ -196,7 +196,7 @@ struct OnboardingView: View {
             }
 
             if isLastPage {
-                Button("Get Started") {
+                Button("开始") {
                     Bridge.markOnboardingComplete()
                     onFinish()
                 }
@@ -206,17 +206,17 @@ struct OnboardingView: View {
                 .disabled(!firmware.allPackagesReady)
             } else if page.requirement == nil {
                 // No firmware button on this page, so Next is the primary.
-                Button("Next") { pageIndex += 1 }
+                Button("下一步") { pageIndex += 1 }
                     .buttonStyle(.glassProminent)
             } else if requirementSatisfied {
                 // The package is in: this is now the only thing left to do.
-                Button("Next") { pageIndex += 1 }
+                Button("下一步") { pageIndex += 1 }
                     .buttonStyle(.glassProminent)
             } else {
-                // Plain glass and disabled: "Choose Firmware File" above is
+                // Plain glass and disabled: "选择固件文件" above is
                 // the primary until its package is installed, and only one
                 // element per screen should carry the tint.
-                Button("Next") { pageIndex += 1 }
+                Button("下一步") { pageIndex += 1 }
                     .buttonStyle(.glass)
                     .disabled(true)
             }

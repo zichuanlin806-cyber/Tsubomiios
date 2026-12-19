@@ -24,22 +24,22 @@ struct RenameSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Title", text: $name)
+                    TextField("标题", text: $name)
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .onSubmit(save)
                 } footer: {
-                    Text("Leave this empty to restore the title from the game package.")
+                    Text("留空则恢复游戏包内原标题。")
                 }
             }
-            .navigationTitle("Rename")
+            .navigationTitle("重命名")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button("取消") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
+                    Button("保存", action: save)
                 }
             }
             .onAppear { nameFocused = true }

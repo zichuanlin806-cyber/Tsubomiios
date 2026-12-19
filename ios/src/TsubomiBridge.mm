@@ -1,4 +1,4 @@
-// Objective-C++ half of the SwiftUI bridge. Everything C++ stops here; see
+﻿// Objective-C++ half of the SwiftUI bridge. Everything C++ stops here; see
 // TsubomiBridge.h for why the boundary is drawn at this file.
 
 #include <vita3k_ios/NativeFrontend.h>
@@ -35,10 +35,10 @@ std::string to_std(NSString *value) {
 
 NSString *trophy_grade_name(int grade) {
     switch (grade) {
-    case 1: return @"Platinum";
-    case 2: return @"Gold";
-    case 3: return @"Silver";
-    case 4: return @"Bronze";
+    case 1: return @"白金";
+    case 2: return @"金牌";
+    case 3: return @"银牌";
+    case 4: return @"铜牌";
     default: return @"Trophy";
     }
 }
@@ -56,7 +56,7 @@ NSString *trophy_grade_name(int grade) {
     if (!self)
         return nil;
     NSString *identifier = to_ns(entry.title_id);
-    _titleID = identifier.length ? identifier : @"Unknown title ID";
+    _titleID = identifier.length ? identifier : @"未知标题 ID";
 
     // A title from a package with invalid UTF-8 would otherwise arrive as nil
     // and render as an empty row; name it after its ID instead and log the
@@ -65,7 +65,7 @@ NSString *trophy_grade_name(int grade) {
     if (!title) {
         LOG_ERROR("iOS library title is invalid UTF-8: title_id={} bytes={}",
             entry.title_id, vita3k_ios_internal::hex_bytes_for_log(entry.title));
-        title = [NSString stringWithFormat:@"Unknown title (%@)", _titleID];
+        title = [NSString stringWithFormat:@"未知游戏 (%@)", _titleID];
     }
     _displayTitle = vita3k_ios_internal::display_title_for(_titleID, title);
 
@@ -78,18 +78,18 @@ NSString *trophy_grade_name(int grade) {
         0, static_cast<int64_t>(entry.last_played_timestamp));
 
     NSString *version = to_ns(entry.version);
-    _versionText = version.length ? [@"v" stringByAppendingString:version] : @"Unknown version";
+    _versionText = version.length ? [@"v" stringByAppendingString:version] : @"未知版本";
 
     const long long minutes = MAX(0, entry.time_played_seconds) / 60;
     if (entry.time_played_seconds > 0 && minutes == 0)
-        _playedTimeText = @"<1m";
+        _playedTimeText = @"不足 1 分钟";
     else if (minutes >= 60)
-        _playedTimeText = [NSString stringWithFormat:@"%lldh %lldm", minutes / 60, minutes % 60];
+        _playedTimeText = [NSString stringWithFormat:@"%lld 小时 %lld 分", minutes / 60, minutes % 60];
     else
-        _playedTimeText = [NSString stringWithFormat:@"%lldm", minutes];
+        _playedTimeText = [NSString stringWithFormat:@"%lld 分钟", minutes];
 
     if (entry.last_played_timestamp <= 0) {
-        _lastPlayedText = @"Never played";
+        _lastPlayedText = @"从未游玩";
     } else {
         NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
         formatter.dateStyle = NSDateFormatterShortStyle;
@@ -130,15 +130,15 @@ NSString *trophy_grade_name(int grade) {
     // A hidden trophy the player has not earned must not leak its name or
     // description; earning it reveals both.
     if (entry.hidden && !entry.earned) {
-        name = @"Hidden trophy";
-        detail = @"Unlock this trophy to reveal its details.";
+        name = @"隐藏奖杯";
+        detail = @"解锁后查看详情。";
     }
     _name = name.length ? name : @"Trophy";
 
-    NSString *state = @"Locked";
+    NSString *state = @"未解锁";
     if (entry.earned && entry.timestamp > 0) {
         NSDate *date = [NSDate dateWithTimeIntervalSince1970:static_cast<NSTimeInterval>(entry.timestamp)];
-        state = [NSString stringWithFormat:@"Unlocked %@", [formatter stringFromDate:date]];
+        state = [NSString stringWithFormat:@"已解锁 %@", [formatter stringFromDate:date]];
     }
     NSString *summary = [NSString stringWithFormat:@"%@ · %@", trophy_grade_name(entry.grade), state];
     _detail = detail.length ? [NSString stringWithFormat:@"%@\n%@", summary, detail] : summary;
@@ -158,11 +158,11 @@ NSString *trophy_grade_name(int grade) {
     if (!self)
         return nil;
     NSString *title = to_ns(collection.title);
-    _title = title.length ? title : @"Trophies";
+    _title = title.length ? title : @"奖杯";
     _trophySetID = to_ns(collection.trophy_id);
     _canEdit = collection.can_edit;
     _progressText = collection.total > 0
-        ? [NSString stringWithFormat:@"%d of %d unlocked", collection.unlocked, collection.total]
+        ? [NSString stringWithFormat:@"已解锁 %d / %d", collection.unlocked, collection.total]
         : @"No trophy data is installed for this title yet.";
 
     // One formatter for the whole collection: NSDateFormatter construction is

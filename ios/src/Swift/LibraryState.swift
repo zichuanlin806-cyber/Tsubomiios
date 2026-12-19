@@ -35,7 +35,7 @@ final class LibraryState {
 
     /// Transient toast under the header, cleared automatically.
     private(set) var statusMessage: String?
-    /// Blocking progress overlay ("Booting…", "Deleting game…").
+    /// Blocking progress overlay ("正在启动…", "正在删除游戏…").
     private(set) var busyMessage: String?
 
     /// Grid vs list. The landscape carousel is a presentation of grid mode,
@@ -194,18 +194,18 @@ final class LibraryState {
     /// Confirms a manual rescan finished. Short, because a rescan that found
     /// nothing new is the normal case and does not deserve a lingering banner.
     func showRefreshedToast() {
-        showStatus("Library refreshed", duration: .seconds(2))
+        showStatus("游戏库已刷新", duration: .seconds(2))
     }
 
     /// Shown only after the settings sheet finishes dismissing, so the compact
     /// acknowledgement is not hidden behind the sheet or mostly spent during
     /// its closing animation.
     func showSavedSettingsToast() {
-        showStatus("Saved settings", duration: .seconds(2))
+        showStatus("设置已保存", duration: .seconds(2))
     }
 
     func showCopiedGameInfoToast() {
-        showStatus("Copied game info", duration: .seconds(2))
+        showStatus("已复制游戏信息", duration: .seconds(2))
     }
 
     fileprivate func bumpArtGeneration() {
@@ -264,7 +264,7 @@ final class LibraryState {
         //
         // Not while a file operation is running, though: closing Settings
         // pushes a snapshot immediately after an export starts, which used to
-        // wipe "Exporting games…" about a second in and leave a multi-minute
+        // wipe "正在导出游戏…" about a second in and leave a multi-minute
         // export looking like it had finished. Those operations clear the
         // shield themselves when they report their result.
         if !operationBusy {
@@ -281,7 +281,7 @@ final class LibraryState {
         lastRefreshSucceeded = succeeded
         refreshCompletionGeneration &+= 1
         if !succeeded {
-            showStatus("Library refresh failed", duration: .seconds(3))
+            showStatus("刷新游戏库失败", duration: .seconds(3))
         }
     }
 
@@ -312,7 +312,7 @@ final class LibraryState {
     /// before the UIKit host has removed this view.
     func beginLaunch(_ game: GameEntry) -> Bool {
         guard busyMessage == nil else { return false }
-        busyMessage = "Starting \(game.displayTitle)…"
+        busyMessage = "正在启动 \(game.displayTitle)…"
         return true
     }
 }

@@ -27,7 +27,7 @@ struct ControllerOptionsView: View {
     private enum Orientation: String, CaseIterable, Identifiable {
         case landscape, portrait
         var id: String { rawValue }
-        var title: String { self == .landscape ? "Landscape" : "Portrait" }
+        var title: String { self == .landscape ? "横屏" : "竖屏" }
         /// A representative size, so ControlsModel resolves the right layout.
         var probeSize: CGSize {
             self == .landscape ? CGSize(width: 2, height: 1) : CGSize(width: 1, height: 2)
@@ -43,98 +43,98 @@ struct ControllerOptionsView: View {
                     Button {
                         onEditLayout()
                     } label: {
-                        Label("Reposition", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
+                        Label("调整位置", systemImage: "arrow.up.and.down.and.arrow.left.and.right")
                     }
                     Button(role: .destructive) {
                         confirmingReset = true
                     } label: {
-                        Label("Reset Layout", systemImage: "arrow.uturn.backward")
+                        Label("重置布局", systemImage: "arrow.uturn.backward")
                     }
                 } header: {
-                    Text("Layout")
+                    Text("布局")
                 } footer: {
-                    Text("Positions are stored separately for landscape and portrait.")
+                    Text("横屏与竖屏位置分别存储。")
                 }
 
                 Section {
-                    LabeledContent("Opacity") {
+                    LabeledContent("不透明度") {
                         Text(percent(model.opacity))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
                     Slider(value: $model.opacity, in: 0.15...1.0) {
-                        Text("Opacity")
+                        Text("不透明度")
                     } minimumValueLabel: {
                         Image(systemName: "circle.lefthalf.filled").font(.caption2)
                     } maximumValueLabel: {
                         Image(systemName: "circle.fill").font(.caption2)
                     }
 
-                    LabeledContent("Size") {
+                    LabeledContent("大小") {
                         Text(percent(model.scale))
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
                     Slider(value: $model.scale, in: 0.65...1.45) {
-                        Text("Size")
+                        Text("大小")
                     } minimumValueLabel: {
                         Image(systemName: "textformat.size.smaller").font(.caption2)
                     } maximumValueLabel: {
                         Image(systemName: "textformat.size.larger").font(.caption2)
                     }
                 } header: {
-                    Text("Appearance")
+                    Text("外观")
                 } footer: {
-                    Text("Changes apply live to the controls behind this sheet.")
+                    Text("修改会实时应用到面板后的控件。")
                 }
 
                 orientationSection
 
                 Section {
-                    Toggle("Dynamic Joystick", isOn: $model.dynamicSticks)
+                    Toggle("动态摇杆", isOn: $model.dynamicSticks)
                 } header: {
-                    Text("Joystick")
+                    Text("摇杆")
                 } footer: {
-                    Text("Centers the joystick wherever you place your finger. Disables the Vita touchscreen.")
+                    Text("摇杆会以手指落点为中心。将禁用 Vita 触摸屏。")
                 }
 
                 Section {
-                    Toggle("Hide for physical controller", isOn: $model.hideWhenPhysical)
-                    Picker("Touch Haptics", selection: $model.hapticStrength) {
+                    Toggle("使用实体手柄时隐藏", isOn: $model.hideWhenPhysical)
+                    Picker("触感反馈", selection: $model.hapticStrength) {
                         ForEach(HapticStrength.allCases) { strength in
                             Text(strength.title).tag(strength)
                         }
                     }
-                    Toggle("Alignment guides", isOn: $model.snapGuides)
-                    DefaultsToggle("Colored face buttons", key: .coloredFaceButtons)
+                    Toggle("对齐参考线", isOn: $model.snapGuides)
+                    DefaultsToggle("彩色按键", key: .coloredFaceButtons)
                     // The same preference as Settings › General, as Colored
                     // face buttons already is. Repeated here because this is
                     // the only controls screen reachable mid-game, and judging
                     // the trade means seeing it over the game.
-                    DefaultsToggle("Liquid Glass", key: .liquidGlassInGame)
+                    DefaultsToggle("液态玻璃", key: .liquidGlassInGame)
                 } header: {
-                    Text("Behaviour")
+                    Text("行为")
                 } footer: {
-                    Text("Touch Haptics tap once as a finger lands on any on-screen control, and never for Vita touchscreen taps in the gaps between them. Liquid Glass is turned off in game only.")
+                    Text("手指落到屏幕控件上时会触发一次触感反馈，控件之间的 Vita 触摸屏区域不会触发。液态玻璃仅在游戏内关闭。")
                 }
 
                 visibilitySection
             }
-            .navigationTitle("Controls")
+            .navigationTitle("控制")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onFinish)
+                    Button("完成", action: onFinish)
                 }
             }
-            .confirmationDialog("Reset the control layout?",
+            .confirmationDialog("重置控制布局？",
                                 isPresented: $confirmingReset,
                                 titleVisibility: .visible) {
-                Button("Reset Layout", role: .destructive) {
+                Button("重置布局", role: .destructive) {
                     model.resetLayout()
                 }
             } message: {
-                Text("Both the landscape and portrait layouts return to their defaults.")
+                Text("横屏与竖屏布局都将恢复默认。")
             }
         }
         .presentationDetents([.medium, .large])
@@ -147,12 +147,12 @@ struct ControllerOptionsView: View {
     /// Trophies, and the menu is shorter for it.
     private var orientationSection: some View {
         Section {
-            Toggle("Orientation Lock", isOn: $orientationLockEnabled)
+            Toggle("方向锁定", isOn: $orientationLockEnabled)
                 .onChange(of: orientationLockEnabled) { _, enabled in
                     Bridge.setOrientationLockEnabled(enabled)
                 }
             if orientationLockEnabled {
-                Picker("Locked Orientation", selection: $orientationLock) {
+                Picker("锁定方向", selection: $orientationLock) {
                     ForEach(OrientationLockOption.allCases) { option in
                         Text(option.title).tag(option.rawValue)
                     }
@@ -162,15 +162,15 @@ struct ControllerOptionsView: View {
                 }
             }
         } header: {
-            Text("Orientation")
+            Text("方向")
         } footer: {
-            Text("Holds the app in one orientation while a game is running.")
+            Text("游戏运行时将应用锁定在选定方向。")
         }
     }
 
     private var visibilitySection: some View {
         Section {
-            Picker("Layout", selection: $editingOrientation) {
+            Picker("布局", selection: $editingOrientation) {
                 ForEach(Orientation.allCases) { orientation in
                     Text(orientation.title).tag(orientation)
                 }
@@ -184,7 +184,7 @@ struct ControllerOptionsView: View {
                     .disabled(isStick(definition) && model.dynamicSticks)
             }
         } header: {
-            Text("Visible Controls")
+            Text("可见控件")
         } footer: {
             Text(model.dynamicSticks
                 ? "Turn off any control a game does not use. The stick switches are unavailable while Dynamic Joystick is on."

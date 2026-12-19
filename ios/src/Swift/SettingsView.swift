@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 /// The settings screen.
 ///
@@ -66,7 +66,7 @@ struct SettingsView: View {
                         .lineLimit(1)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                    Button("完成") {
                         model.save()
                         // Per-game settings persist immediately in the native
                         // frontend. Global settings play after the core reports
@@ -78,8 +78,8 @@ struct SettingsView: View {
                     }
                 }
             }
-            .alert("Developer mode enabled", isPresented: $showingRuntimeNotice) {
-                Button("OK", role: .cancel) {}
+            .alert("开发者模式已开启", isPresented: $showingRuntimeNotice) {
+                Button("好", role: .cancel) {}
             }
         }
     }
@@ -88,14 +88,14 @@ struct SettingsView: View {
 
     private var generalSection: some View {
         Section {
-            DefaultsToggle("Interface sound effects", key: .soundEffects)
-            DefaultsToggle("Liquid Glass", key: .liquidGlassInGame)
-            Toggle("Orientation lock", isOn: $orientationLockEnabled)
+            DefaultsToggle("界面音效", key: .soundEffects)
+            DefaultsToggle("液态玻璃", key: .liquidGlassInGame)
+            Toggle("方向锁定", isOn: $orientationLockEnabled)
                 .onChange(of: orientationLockEnabled) { _, isEnabled in
                     Bridge.setOrientationLockEnabled(isEnabled)
                 }
             if orientationLockEnabled {
-                Picker("Locked orientation", selection: $orientationLock) {
+                Picker("锁定方向", selection: $orientationLock) {
                     ForEach(OrientationLockOption.allCases) { option in
                         Text(option.title).tag(option.rawValue)
                     }
@@ -105,9 +105,9 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text("General")
+            Text("通用")
         } footer: {
-            Text("Liquid Glass is turned off in game only.")
+            Text("液态玻璃仅在游戏内关闭。")
         }
     }
 
@@ -116,17 +116,17 @@ struct SettingsView: View {
             Button {
                 exportGames()
             } label: {
-                Label("Export games", systemImage: "square.and.arrow.up")
+                Label("导出游戏", systemImage: "square.and.arrow.up")
             }
             Button {
                 importGames()
             } label: {
-                Label("Import games…", systemImage: "square.and.arrow.down")
+                Label("导入游戏…", systemImage: "square.and.arrow.down")
             }
         } header: {
-            Text("Developer")
+            Text("开发者")
         } footer: {
-            Text("Exporting a large library takes a few minutes. A share sheet opens when the archive is ready.")
+            Text("导出大型游戏库需要几分钟。完成后会弹出分享面板。")
         }
     }
 
@@ -137,7 +137,7 @@ struct SettingsView: View {
     private func exportGames() {
         model.save()
         onFinish()
-        LibraryStateBridge.setBusy("Exporting games…")
+        LibraryStateBridge.setBusy("正在导出游戏…")
         Bridge.exportLibraryArchive()
     }
 
@@ -154,10 +154,10 @@ struct SettingsView: View {
     }
 
     private var videoSection: some View {
-        Section("Video") {
-            Toggle("V-Sync", isOn: $model.vSync)
+        Section("视频") {
+            Toggle("垂直同步", isOn: $model.vSync)
                 .accessibilityHint("Synchronizes presentation to the display.")
-            Toggle("Shader cache", isOn: $model.shaderCache)
+            Toggle("着色器缓存", isOn: $model.shaderCache)
                 .accessibilityHint("Reuses compiled shaders between sessions. Turn off to force regeneration when diagnosing a graphics fault.")
         }
     }
@@ -172,7 +172,7 @@ struct SettingsView: View {
                     .monospacedDigit()
             }
             Slider(value: $model.resolutionMultiplier, in: 0.5...2.0, step: 0.25) {
-                Text("Resolution multiplier")
+                Text("分辨率倍率")
             } minimumValueLabel: {
                 Text("0.5×").font(.caption2)
             } maximumValueLabel: {
@@ -180,87 +180,87 @@ struct SettingsView: View {
             }
             .accessibilityValue(model.resolutionLabel)
 
-            Toggle("High accuracy", isOn: $model.highAccuracy)
-            Toggle("Surface sync", isOn: $model.surfaceSync)
-            Toggle("Double buffer", isOn: $model.doubleBuffer)
-            Toggle("Async pipeline compilation", isOn: $model.asyncPipelineCompilation)
+            Toggle("高精度", isOn: $model.highAccuracy)
+            Toggle("表面同步", isOn: $model.surfaceSync)
+            Toggle("双缓冲", isOn: $model.doubleBuffer)
+            Toggle("异步管线编译", isOn: $model.asyncPipelineCompilation)
 
-            Picker("Anisotropic filtering", selection: $model.anisotropicFiltering) {
+            Picker("各向异性过滤", selection: $model.anisotropicFiltering) {
                 ForEach(SettingsModel.anisotropicOptions, id: \.self) { value in
                     Text(SettingsModel.anisotropicLabel(value)).tag(value)
                 }
             }
         } header: {
-            Text("Graphics")
+            Text("图形")
         } footer: {
             // Replaces the library's "?" button: the explanation belongs next
             // to the switches it is about, not behind a glyph on the home
             // screen. Kept to the three symptoms people actually report.
             Text("""
-                Graphics look wrong? Try High accuracy. \
-                Lighting white or missing? Also turn on Surface sync. \
-                Character models shattered? Make sure Double buffer is off.
+                画面不对？试试高精度。 \
+                光照发白或缺失？再开启表面同步。 \
+                角色模型破碎？请确认双缓冲已关闭。
                 """)
         }
     }
 
     private var audioSection: some View {
         Section {
-            Toggle("NGS audio", isOn: $model.ngsAudio)
+            Toggle("NGS 音频", isOn: $model.ngsAudio)
             LabeledContent("Audio backend", value: "SDL")
-            Toggle("CPU optimizations", isOn: $model.cpuOptimizations)
+            Toggle("CPU 优化", isOn: $model.cpuOptimizations)
         } header: {
-            Text("Audio & CPU")
+            Text("音频与 CPU")
         } footer: {
-            Text("NGS is full Vita audio emulation; disable it only while diagnosing a problem.")
+            Text("NGS 为完整的 Vita 音频模拟，仅在排查问题时关闭。")
         }
     }
 
     private var controlsSection: some View {
         Section {
-            Button("Virtual controls…") {
+            Button("虚拟按键…") {
                 Bridge.presentControllerOptions()
             }
-            DefaultsToggle("Colored face buttons", key: .coloredFaceButtons)
+            DefaultsToggle("彩色按键", key: .coloredFaceButtons)
             NavigationLink("Face button layout") {
                 FaceButtonLayoutView(model: model)
             }
         } header: {
-            Text("Controls")
+            Text("控制")
         } footer: {
-            Text("Virtual controls covers opacity, scale, layout, visibility, and physical-pad auto-hide. Colored face buttons tint the on-screen ✕ ○ □ △ glyphs. Some third-party controllers report face buttons in Xbox-style positions; remap them if the wrong button responds.")
+            Text("虚拟按键涵盖不透明度、缩放、布局、可见性与实体手柄自动隐藏。彩色按键会给屏幕上的 ✕ ○ □ △ 上色。部分第三方手柄按 Xbox 布局上报面键，若响应不对可在此重新映射。")
         }
     }
 
     private var performanceOverlaySection: some View {
         Section {
-            DefaultsToggle("Show FPS", key: .perfFPS, onEnable: enablePerfOverlay)
-            DefaultsToggle("Show frametime", key: .perfFrametime, onEnable: enablePerfOverlay)
-            DefaultsToggle("Show frametime graph", key: .perfFrametimeGraph, onEnable: enablePerfOverlay)
-            DefaultsToggle("Show RAM usage", key: .perfRAM, onEnable: enablePerfOverlay)
-            DefaultsToggle("Show battery %", key: .perfBattery, onEnable: enablePerfOverlay)
-            DefaultsToggle("Show live log", key: .perfLog, onEnable: enablePerfOverlay)
+            DefaultsToggle("显示 FPS", key: .perfFPS, onEnable: enablePerfOverlay)
+            DefaultsToggle("显示帧时间", key: .perfFrametime, onEnable: enablePerfOverlay)
+            DefaultsToggle("显示帧时间曲线", key: .perfFrametimeGraph, onEnable: enablePerfOverlay)
+            DefaultsToggle("显示内存占用", key: .perfRAM, onEnable: enablePerfOverlay)
+            DefaultsToggle("显示电量百分比", key: .perfBattery, onEnable: enablePerfOverlay)
+            DefaultsToggle("显示实时日志", key: .perfLog, onEnable: enablePerfOverlay)
         } header: {
-            Text("Performance overlay")
+            Text("性能浮层")
         } footer: {
-            Text("The overlay appears in-game once any metric is enabled. The live log keeps the last ~250 lines, which is useful when reporting a bug.")
+            Text("启用任意指标后，游戏内会显示浮层。实时日志保留最近约 250 行，反馈问题时很有用。")
         }
     }
 
     private var librarySection: some View {
         Section {
-            DefaultsToggle("Show title IDs", key: .showTitleIDs, onChange: Bridge.reloadLibraryCells)
-            DefaultsToggle("Show version number", key: .showVersion, onChange: Bridge.reloadLibraryCells)
-            DefaultsToggle("Show game size", key: .showGameSize, onChange: Bridge.reloadLibraryCells)
-            DefaultsToggle("Wide cover art", key: .wideCoverArt)
-            DefaultsToggle("Compact list", key: .compactList)
-            Picker("Normal list artwork", selection: $normalListArtwork) {
+            DefaultsToggle("显示标题 ID", key: .showTitleIDs, onChange: Bridge.reloadLibraryCells)
+            DefaultsToggle("显示版本号", key: .showVersion, onChange: Bridge.reloadLibraryCells)
+            DefaultsToggle("显示游戏大小", key: .showGameSize, onChange: Bridge.reloadLibraryCells)
+            DefaultsToggle("宽幅封面", key: .wideCoverArt)
+            DefaultsToggle("紧凑列表", key: .compactList)
+            Picker("普通列表封面", selection: $normalListArtwork) {
                 ForEach(NormalListArtwork.allCases) { option in
                     Text(option.title).tag(option.rawValue)
                 }
             }
             .pickerStyle(.menu)
-            Picker("Sort games by", selection: $librarySort) {
+            Picker("排序方式", selection: $librarySort) {
                 ForEach(LibrarySortOption.allCases) { option in
                     Text(option.title).tag(option.rawValue)
                 }
@@ -274,10 +274,10 @@ struct SettingsView: View {
                 // sheet, so close it first.
                 model.save()
                 onFinish()
-                LibraryStateBridge.setBusy("Exporting saves…")
+                LibraryStateBridge.setBusy("正在导出存档…")
                 Bridge.exportAllSaves()
             } label: {
-                Label("Export all game saves", systemImage: "square.and.arrow.up")
+                Label("导出全部游戏存档", systemImage: "square.and.arrow.up")
             }
             Button {
                 // Same reason as importGames(): close Settings so the import
@@ -286,12 +286,12 @@ struct SettingsView: View {
                 onFinish()
                 Bridge.presentAllSaveImportPicker()
             } label: {
-                Label("Import all game saves…", systemImage: "square.and.arrow.down")
+                Label("导入全部游戏存档…", systemImage: "square.and.arrow.down")
             }
         } header: {
-            Text("Library")
+            Text("游戏库")
         } footer: {
-            Text("Choose cover art or the square game icon for the normal list. Compact list always uses the game icon. All-save archives include save data, trophy progress, playtime, and last-played dates. Import replaces included progress; other games remain unchanged.")
+            Text("普通列表可选封面图或方形游戏图标，紧凑列表固定用游戏图标。全存档压缩包包含存档、奖杯进度、游玩时长与最近游玩日期；导入会覆盖包内对应进度，其余游戏不受影响。")
         }
     }
 
@@ -303,7 +303,7 @@ struct SettingsView: View {
     private var firmwareSection: some View {
         Section {
             LabeledContent("Firmware") {
-                Text(model.firmwareVersion.isEmpty ? "Not installed" : model.firmwareVersion)
+                Text(model.firmwareVersion.isEmpty ? "未安装" : model.firmwareVersion)
                     .foregroundStyle(.secondary)
             }
             .contentShape(.rect)
@@ -325,50 +325,50 @@ struct SettingsView: View {
                         showingRuntimeNotice = true
                     }
                 }
-            NavigationLink("What's New") {
+            NavigationLink("更新内容") {
                 ChangelogView()
             }
             Button {
                 Bridge.openBugReportForm()
             } label: {
-                Text("Report a bug")
+                Text("反馈问题")
                     .foregroundStyle(.red)
             }
             Button {
                 Bridge.shareLogFile()
             } label: {
-                Label("Share log file", systemImage: "square.and.arrow.up")
+                Label("分享日志文件", systemImage: "square.and.arrow.up")
             }
-            Button("Forked from Vita3K") {
+            Button("基于 Vita3K 分支") {
                 Bridge.open(urlString: "https://github.com/Vita3K/Vita3K")
             }
             Button("Developed by @halcyonpalace") {
                 Bridge.open(urlString: "https://x.com/halcyonpalace")
             }
         } header: {
-            Text("About")
+            Text("关于")
         }
     }
 
     private var perGameResetSection: some View {
         Section {
-            Button("Use global settings", role: .destructive) {
+            Button("使用全局设置", role: .destructive) {
                 showingResetConfirmation = true
             }
             .confirmationDialog(
-                "Remove this game's custom settings?",
+                "移除此游戏的单独设置？",
                 isPresented: $showingResetConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Use global settings", role: .destructive) {
+                Button("使用全局设置", role: .destructive) {
                     model.resetPerGameOverrides()
                     onFinish()
                 }
             } message: {
-                Text("This game will follow the global settings the next time it launches.")
+                Text("本游戏下次启动时将使用全局设置。")
             }
         } footer: {
-            Text("These settings apply only to this game and take effect the next time it launches.")
+            Text("这些设置仅作用于本游戏，下次启动时生效。")
         }
     }
 }
@@ -385,8 +385,8 @@ enum OrientationLockOption: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .portrait: "Portrait"
-        case .landscape: "Landscape"
+        case .portrait: "竖屏"
+        case .landscape: "横屏"
         case .landscapeFlipped: "Landscape (Flipped)"
         }
     }
@@ -403,15 +403,15 @@ private struct FaceButtonLayoutView: View {
     var body: some View {
         Form {
             Section {
-                picker("Cross", selection: $model.bindCross)
-                picker("Circle", selection: $model.bindCircle)
-                picker("Square", selection: $model.bindSquare)
-                picker("Triangle", selection: $model.bindTriangle)
+                picker("叉", selection: $model.bindCross)
+                picker("圆圈", selection: $model.bindCircle)
+                picker("方块", selection: $model.bindSquare)
+                picker("三角", selection: $model.bindTriangle)
             } footer: {
-                Text("Choose which physical button position triggers each Vita button.")
+                Text("选择每个 Vita 按键对应的实体键位。")
             }
         }
-        .navigationTitle("Face Buttons")
+        .navigationTitle("面键")
         .navigationBarTitleDisplayMode(.inline)
     }
 

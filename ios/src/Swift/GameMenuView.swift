@@ -21,23 +21,23 @@ struct GameMenuView: View {
         NavigationStack {
             List {
                 Section {
-                    row("Resume", subtitle: nil, symbol: "play.fill", action: onResume)
+                    row("继续游戏", subtitle: nil, symbol: "play.fill", action: onResume)
                 }
                 Section {
-                    row("Layout Options",
-                        subtitle: "Controls, orientation lock, scale and opacity",
+                    row("布局选项",
+                        subtitle: "控制、方向锁定、缩放与透明度",
                         symbol: "gamecontroller.fill",
                         action: onEditLayout)
-                    row("Trophies",
-                        subtitle: "Progress and unlock dates",
+                    row("奖杯",
+                        subtitle: "进度与解锁日期",
                         symbol: "trophy.fill",
                         action: onTrophies)
-                    row("Performance Overlay",
-                        subtitle: "FPS, frametime, memory and battery",
+                    row("性能浮层",
+                        subtitle: "FPS、帧时间、内存与电量",
                         symbol: "gauge.with.dots.needle.67percent",
                         action: onPerformanceHUD)
-                    row("Hide Menu Button",
-                        subtitle: "Restore it with a three-finger tap",
+                    row("隐藏菜单按钮",
+                        subtitle: "三指轻点即可恢复",
                         symbol: "eye.slash.fill",
                         action: onHideMenuButton)
                 }
@@ -45,29 +45,29 @@ struct GameMenuView: View {
                     Button(role: .destructive) {
                         confirmingQuit = true
                     } label: {
-                        Label("Quit Game", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label("退出游戏", systemImage: "rectangle.portrait.and.arrow.right")
                     }
                     // Anchored to the button, not to the List. Attached higher
                     // up, the popover pointed at whatever row happened to be
                     // near the top of the sheet instead of at Quit Game.
-                    .confirmationDialog("Quit to the library?",
+                    .confirmationDialog("退出到游戏库？",
                                         isPresented: $confirmingQuit,
                                         titleVisibility: .visible) {
-                        Button("Quit Game", role: .destructive, action: onQuit)
+                        Button("退出游戏", role: .destructive, action: onQuit)
                     } message: {
                         // Losing unsaved progress is not recoverable, so this
                         // asks first. The UIKit menu quit immediately.
-                        Text("Any progress since your last in-game save will be lost.")
+                        Text("游戏内尚未保存的进度将会丢失。")
                     }
                 } footer: {
-                    Text("Quitting returns to the library. Save inside the game first — Tsubomi does not save its state for you.")
+                    Text("退出后回到游戏库。请先在游戏内存档——模拟器不会替你保存进度。")
                 }
             }
-            .navigationTitle("Game")
+            .navigationTitle("游戏")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done", action: onResume)
+                    Button("完成", action: onResume)
                 }
             }
         }

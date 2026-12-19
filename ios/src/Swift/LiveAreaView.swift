@@ -41,7 +41,7 @@ struct LiveAreaView: View {
                         )
 
                     if loading {
-                        ProgressView("Loading Live Area…")
+                        ProgressView("正在加载 Live Area…")
                             .padding(20)
                             .background(
                                 .regularMaterial,
@@ -56,7 +56,7 @@ struct LiveAreaView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button("完成") { dismiss() }
                 }
             }
         }
@@ -133,7 +133,7 @@ private struct LiveAreaCanvas: View {
             .position(x: gateRect.midX, y: gateRect.midY)
 
             Button(action: onStart) {
-                Text("Start")
+                Text("开始")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 120, height: 32)
