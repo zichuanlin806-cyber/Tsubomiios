@@ -725,6 +725,8 @@ Vita3KIOSSettings native_settings(EmuEnvState &emuenv) {
 struct ImportJob {
     std::atomic_bool done{ false };
     bool firmware = false;
+    // True for the first-launch bundled-seed unpack (see start_bundled_seed).
+    bool seed = false;
     bool success = false;
     bool rescan_apps = true;
     // Set for a successful save import: trophy/playtime data on disk changed
@@ -743,6 +745,184 @@ struct ImportJob {
     std::vector<packages::ArchiveApplicationInfo> installed_applications;
 };
 std::shared_ptr<ImportJob> g_import_job;
+
+// ---------------------------------------------------------------------------
+// Bundled seed (直装包): a packaged build carries the game under
+// <bundle>/Seed, next to the three firmware PUPs it needs. On first launch
+// this installs any missing firmware and copies Seed/vita into
+// Documents/Tsubomi on a worker thread, while the library's busy overlay
+// shows progress. The job rides on ImportJob so the existing completion
+// handler in choose_boot_title() rescans the apps list and refreshes the
+// library for free.
+// ---------------------------------------------------------------------------
+std::atomic_bool g_seed_active{ false };
+
+bool seed_dir_present(const fs::path &seed_dir) {
+    boost::system::error_code error;
+    return fs::exists(seed_dir / "vita", error) && !error;
+}
+
+std::string read_first_line(const fs::path &path) {
+    fs::ifstream in(path);
+    if (!in)
+        return {};
+    std::string line;
+    std::getline(in, line);
+    while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t'))
+        line.pop_back();
+    return line;
+}
+
+void start_bundled_seed(EmuEnvState &emuenv) {
+    if (g_seed_active.load(std::memory_order_relaxed))
+        return;
+    char *base = SDL_GetBasePath();
+    if (!base)
+        return;
+    const fs::path seed_dir = fs::path(base) / "Seed";
+    SDL_free(base);
+    if (!seed_dir_present(seed_dir))
+        return;
+
+    const fs::path storage = emuenv.log_path;
+    const std::string version = read_first_line(seed_dir / "version.txt");
+    const fs::path marker = storage / ".bundled-seed";
+    if (!version.empty() && read_first_line(marker) == version) {
+        LOG_INFO("Bundled seed already applied (version {})", version);
+        return;
+    }
+    if (g_import_job && !g_import_job->done.load())
+        return;
+
+    auto job = std::make_shared<ImportJob>();
+    job->seed = true;
+    job->rescan_apps = true;
+    g_import_job = job;
+    g_seed_active.store(true, std::memory_order_relaxed);
+    vita3k_ios_set_busy_message("Preparing game data…");
+
+    std::thread([job, &emuenv, seed_dir, storage, version] {
+        bool ok = true;
+        std::string message = "Game data ready";
+        try {
+            // 1. Firmware: launch and archive import are both gated on vs0,
+            //    sa0 and pd0 being populated, so complete it first.
+            if (!firmware_setup_complete(emuenv)) {
+                static const char *const pup_names[] = { "FONTPKG.PUP", "PREINSTALL.PUP", "PSVUPDAT.PUP" };
+                for (int index = 0; index < 3 && ok; ++index) {
+                    const fs::path pup = seed_dir / pup_names[index];
+                    boost::system::error_code exists_error;
+                    if (!fs::is_regular_file(pup, exists_error) || exists_error)
+                        continue;
+                    LOG_INFO("Bundled seed: installing firmware from {}", pup_names[index]);
+                    const std::string fw = install_pup(emuenv.vita_fs_path, pup,
+                        [index](uint32_t percent) {
+                            vita3k_ios_set_busy_message("Installing firmware " + std::to_string(index + 1)
+                                + "/3… " + std::to_string(percent) + "%");
+                        });
+                    if (fw.empty()) {
+                        ok = false;
+                        message = std::string("Firmware install failed: ") + pup_names[index];
+                        break;
+                    }
+                    fs::ofstream out(emuenv.log_path / "fw_version.txt");
+                    out << fw;
+                }
+            }
+
+            // 2. Payload: every regular file under Seed/vita/. Existing files
+            //    of the same size are treated as already copied (resume), and
+            //    anything under vita/ux0/user/ is never overwritten.
+            std::vector<std::pair<fs::path, fs::path>> plan;
+            std::uint64_t total = 0;
+            if (ok) {
+                boost::system::error_code scan_error;
+                for (fs::recursive_directory_iterator it(seed_dir / "vita", scan_error), end;
+                     !scan_error && it != end; it.increment(scan_error)) {
+                    const fs::directory_entry &entry = *it;
+                    boost::system::error_code entry_error;
+                    if (!entry.is_regular_file(entry_error) || entry_error)
+                        continue;
+                    const fs::path relative = entry.path().lexically_relative(seed_dir);
+                    const fs::path destination = storage / relative;
+                    const std::string name = relative.generic_string();
+                    boost::system::error_code target_error;
+                    const bool exists = fs::exists(destination, target_error) && !target_error;
+                    if (name.rfind("vita/ux0/user/", 0) == 0 && exists)
+                        continue; // user data is never touched
+                    if (exists) {
+                        boost::system::error_code size_error;
+                        const auto size = fs::file_size(destination, size_error);
+                        if (!size_error && size == entry.file_size())
+                            continue; // already copied
+                    }
+                    plan.emplace_back(entry.path(), destination);
+                    total += entry.file_size();
+                }
+                if (scan_error) {
+                    ok = false;
+                    message = "Bundled seed scan failed: " + scan_error.message();
+                } else {
+                    boost::system::error_code space_error;
+                    const auto space = fs::space(storage, space_error);
+                    if (!space_error && total > space.available) {
+                        ok = false;
+                        message = "Not enough free space to prepare the game data";
+                    }
+                }
+            }
+
+            std::uint64_t copied = 0;
+            std::uint64_t last_report = 0;
+            for (const auto &[source, destination] : plan) {
+                if (!ok)
+                    break;
+                boost::system::error_code copy_error;
+                fs::create_directories(destination.parent_path(), copy_error);
+                const fs::path part = destination.string() + ".seedpart";
+                if (!copy_error)
+                    fs::copy_file(source, part, fs::copy_options::overwrite_existing, copy_error);
+                if (!copy_error) {
+                    fs::rename(part, destination, copy_error);
+                    if (copy_error) { // platforms where rename cannot replace
+                        boost::system::error_code remove_error;
+                        fs::remove(destination, remove_error);
+                        fs::rename(part, destination, copy_error);
+                    }
+                }
+                if (copy_error) {
+                    ok = false;
+                    message = "Game data copy failed: " + copy_error.message();
+                    break;
+                }
+                boost::system::error_code size_error;
+                copied += fs::file_size(destination, size_error);
+                if (copied - last_report >= (64ULL << 20) || copied >= total) {
+                    last_report = copied;
+                    const int percent = total ? static_cast<int>(copied * 100 / total) : 100;
+                    vita3k_ios_set_busy_message(
+                        "Preparing game data… " + std::to_string(percent) + "%");
+                }
+            }
+
+            if (ok && !version.empty()) {
+                fs::ofstream out(marker, std::ios::trunc);
+                if (out)
+                    out << version;
+            }
+            if (ok)
+                message = "Game data ready";
+        } catch (const std::exception &error) {
+            ok = false;
+            message = std::string("Bundled seed failed: ") + error.what();
+        }
+        LOG_INFO("Bundled seed finished (success={}): {}", ok, message);
+        g_seed_active.store(false, std::memory_order_relaxed);
+        job->success = ok;
+        job->message = message;
+        job->done.store(true);
+    }).detach();
+}
 
 bool safe_save_archive_path(std::string_view name) {
     if (name.empty() || name.front() == '/' || name.front() == '\\'
@@ -2678,6 +2858,12 @@ bool prepare_ios_jit_pool() {
 
 } // namespace
 
+// Exposed to NativeFrontend.mm so the library can hold back the first-run
+// onboarding while the bundled seed is still being unpacked.
+bool vita3k_ios_seed_active() {
+    return g_seed_active.load(std::memory_order_relaxed);
+}
+
 int main(int argc, char *argv[]) {
     Root root_paths;
     std::unique_ptr<EmuEnvState> emuenv;
@@ -2755,6 +2941,9 @@ int main(int argc, char *argv[]) {
 
     // Library -> game -> library loop: quitting a game returns to the
     // library instead of leaving a dead process behind (the old "freeze").
+    // A bundled (直装) build unpacks its seed on this first turn of the loop;
+    // the job reports through g_import_job like any other import.
+    start_bundled_seed(*emuenv);
     bool app_terminating = false;
     bool jit_pool_prewarmed = g_jit_pool_ready.load(std::memory_order_relaxed);
     while (!app_terminating) {

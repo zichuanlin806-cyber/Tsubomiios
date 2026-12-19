@@ -214,3 +214,12 @@ void vita3k_ios_show_boot_error(const std::string &message);
 // log overlay: cheap to poll (a small in-memory ring buffer, no file IO), so
 // the frontend can call it every frame or two while the overlay is visible.
 std::vector<std::string> vita3k_ios_recent_log_lines();
+
+// Sets the library's blocking progress text (e.g. "Preparing game data… 42%").
+// Safe to call from any thread; the UI update is dispatched to the main queue.
+void vita3k_ios_set_busy_message(const std::string &message);
+
+// True while the first-launch bundled seed (直装包 payload under the app's
+// Seed folder) is still being unpacked. The library suppresses first-run
+// onboarding during that window so the busy overlay is what the user sees.
+bool vita3k_ios_seed_active();

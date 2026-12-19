@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.22)
 # UIBlurEffect presentation of every surface and availability-guarding each
 # API, for devices that cannot run the design the app is built around.
 set(VITA3K_IOS_DEPLOYMENT_TARGET "26.0" CACHE STRING "Minimum supported iOS version")
-set(VITA3K_IOS_BUNDLE_ID "org.vita3k.experimental.ios" CACHE STRING "Application bundle identifier")
+set(VITA3K_IOS_BUNDLE_ID "com.nisekoi.yomeiri.ios" CACHE STRING "Application bundle identifier")
 option(VITA3K_IOS_LINK_CORE "Link the first upstream Vita3K core slice" ON)
 
 if(NOT VITA3K_IOS_LINK_CORE)

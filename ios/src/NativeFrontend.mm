@@ -1381,7 +1381,8 @@ void vita3k_ios_show_library(const std::vector<Vita3KIOSGameEntry> &games,
             [defaults setBool:YES forKey:@"tsubomi.onboarded"];
             [g_onboarding_controller.view removeFromSuperview];
             g_onboarding_controller = nil;
-        } else if (![defaults boolForKey:@"tsubomi.onboarded"] || !settingsCopy.firmware_ready) {
+        } else if (!vita3k_ios_seed_active()
+            && (![defaults boolForKey:@"tsubomi.onboarded"] || !settingsCopy.firmware_ready)) {
             if (!g_onboarding_controller) {
                 // Firmware progress reaches the flow through FirmwareState,
                 // pushed from the same snapshot above, so there is no
@@ -1883,5 +1884,15 @@ void vita3k_ios_report_settings_result(const std::vector<std::string> &restart_r
         [TsubomiLibraryStateBridge showStatusMessage:
             [NSString stringWithFormat:@"Restart Tsubomi to apply: %@",
                 [labels componentsJoinedByString:@", "]]];
+    });
+}
+
+// Sets the library's blocking progress text from the core (the bundled seed
+// unpacker). Safe to call off the main thread: the SwiftUI state mutation is
+// dispatched to the main queue.
+void vita3k_ios_set_busy_message(const std::string &message) {
+    NSString *text = message.empty() ? nil : [NSString stringWithUTF8String:message.c_str()];
+    perform_on_main(^{
+        [TsubomiLibraryStateBridge setBusyMessage:text];
     });
 }
