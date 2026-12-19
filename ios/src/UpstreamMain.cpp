@@ -2999,6 +2999,15 @@ int main(int argc, char *argv[]) {
     if (!launch_request)
         break;
 
+    // 汉化组感谢画面：进入游戏前停留 3 秒；游戏启动前先移除，不覆盖游戏画面。
+    vita3k_ios_show_staff_credit();
+    {
+        const auto start = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - start < std::chrono::seconds(3))
+            vita3k_ios_pump_runloop(0.05);
+    }
+    vita3k_ios_hide_staff_credit();
+
     // Per-game override: snapshot the runtime config, apply the override for
     // this session only, and restore the snapshot when the session ends.
     const auto session_settings = std::exchange(g_pending_game_settings, std::nullopt);

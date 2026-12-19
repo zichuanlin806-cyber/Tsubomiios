@@ -1896,3 +1896,30 @@ void vita3k_ios_set_busy_message(const std::string &message) {
         [TsubomiLibraryStateBridge setBusyMessage:text];
     });
 }
+
+// 汉化组感谢画面：在游戏启动前显示 3 秒，随后立即移除，不覆盖游戏画面。
+static UIViewController *g_staff_credit_controller = nil;
+
+void vita3k_ios_show_staff_credit() {
+    perform_on_main(^{
+        UIWindow *window = active_window();
+        if (!window || g_staff_credit_controller)
+            return;
+        UIViewController *controller = [TsubomiStaffCreditHost creditViewController];
+        g_staff_credit_controller = controller;
+        UIView *view = controller.view;
+        view.frame = window.bounds;
+        view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        [window addSubview:view];
+        [window bringSubviewToFront:view];
+    });
+}
+
+void vita3k_ios_hide_staff_credit() {
+    perform_on_main(^{
+        if (!g_staff_credit_controller)
+            return;
+        [g_staff_credit_controller.view removeFromSuperview];
+        g_staff_credit_controller = nil;
+    });
+}

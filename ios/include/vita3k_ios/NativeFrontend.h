@@ -223,3 +223,7 @@ void vita3k_ios_set_busy_message(const std::string &message);
 // Seed folder) is still being unpacked. The library suppresses first-run
 // onboarding during that window so the busy overlay is what the user sees.
 bool vita3k_ios_seed_active();
+
+// 汉化组感谢画面：在游戏启动前显示，显示完由调用方移除；不覆盖游戏进程。
+void vita3k_ios_show_staff_credit();
+void vita3k_ios_hide_staff_credit();
