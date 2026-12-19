@@ -776,11 +776,10 @@ std::string read_first_line(const fs::path &path) {
 void start_bundled_seed(EmuEnvState &emuenv) {
     if (g_seed_active.load(std::memory_order_relaxed))
         return;
-    char *base = SDL_GetBasePath();
+    const char *base = SDL_GetBasePath();
     if (!base)
         return;
     const fs::path seed_dir = fs::path(base) / "Seed";
-    SDL_free(base);
     if (!seed_dir_present(seed_dir))
         return;
 
@@ -801,7 +800,7 @@ void start_bundled_seed(EmuEnvState &emuenv) {
     g_seed_active.store(true, std::memory_order_relaxed);
     vita3k_ios_set_busy_message("Preparing game data…");
 
-    std::thread([job, &emuenv, seed_dir, storage, version] {
+    std::thread([job, &emuenv, seed_dir, storage, version, marker] {
         bool ok = true;
         std::string message = "Game data ready";
         try {
@@ -843,6 +842,9 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                     boost::system::error_code entry_error;
                     if (!entry.is_regular_file(entry_error) || entry_error)
                         continue;
+                    const auto source_size = fs::file_size(entry.path(), entry_error);
+                    if (entry_error)
+                        continue;
                     const fs::path relative = entry.path().lexically_relative(seed_dir);
                     const fs::path destination = storage / relative;
                     const std::string name = relative.generic_string();
@@ -853,11 +855,11 @@ void start_bundled_seed(EmuEnvState &emuenv) {
                     if (exists) {
                         boost::system::error_code size_error;
                         const auto size = fs::file_size(destination, size_error);
-                        if (!size_error && size == entry.file_size())
+                        if (!size_error && size == source_size)
                             continue; // already copied
                     }
                     plan.emplace_back(entry.path(), destination);
-                    total += entry.file_size();
+                    total += source_size;
                 }
                 if (scan_error) {
                     ok = false;
